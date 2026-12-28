@@ -855,13 +855,66 @@ select:focus {
 }
 
 .group-guarantee {
-  margin: 10px 0 12px;
+  margin: 10px 0 10px;
   padding: 9px 12px;
   border-radius: 10px;
   background: var(--cyan-light);
   color: var(--navy);
   font-size: 0.83rem;
   font-weight: 600;
+}
+
+.selfie-tips {
+  margin: 0 0 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  color: var(--navy);
+}
+
+.selfie-tips-title {
+  font-weight: 800;
+  margin-bottom: 6px;
+  font-size: 0.83rem;
+}
+
+.selfie-tips ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.selfie-tips strong {
+  color: var(--navy);
+}
+
+.quality-recommend-banner {
+  margin: 8px 0 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  border: 1.5px solid #f6ce74;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.quality-recommend-banner strong {
+  color: #7c4a00;
+  font-size: 0.86rem;
+}
+
+.quality-recommend-banner p {
+  font-size: 0.8rem;
+  color: #875912;
+  margin-top: 3px;
 }
 
 /* Dropzone */

@@ -65,6 +65,7 @@ def test_public_pages_no_admin_link_no_technical_leaks_and_healthz():
     pub = r_pub.json()
     assert len(pub["themes"]) == 80
     assert pub["max_credits"] == 100
+    assert pub["max_selfies"] == 7
     for forbidden in ("replicate", "gpt", "sunburst", "openai", "prompt"):
         assert forbidden not in r_pub.text.lower()
 
@@ -242,6 +243,16 @@ def test_security_credits_concurrency_coded_errors_and_admin_reports():
             )
             assert r_corrupt.status_code == 400
             assert r_corrupt.json()["error_code"] == "ERR-IMG-02"
+
+            # Exceeding max 7 selfies -> coded ERR-IMG-02
+            files_8 = [("files", (f"p{i}.png", SELFIE_BYTES, "image/png")) for i in range(8)]
+            r_too_many = alice.post(
+                "/api/generate",
+                files=files_8,
+                data={"theme_id": "hoja-familiar-estudio", "quality_tier": "normal"},
+            )
+            assert r_too_many.status_code == 400
+            assert r_too_many.json()["error_code"] == "ERR-IMG-02"
 
             captured_calls = []
 

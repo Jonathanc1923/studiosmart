@@ -60,6 +60,8 @@ const els = {
   studioThemesGrid: document.getElementById("studioThemesGrid"),
 
   qualityGrid: document.getElementById("qualityGrid"),
+  highQualityTip: document.getElementById("highQualityTip"),
+  switchToHighBtn: document.getElementById("switchToHighBtn"),
   aspectSelect: document.getElementById("aspectSelect"),
   generateError: document.getElementById("generateError"),
   generateBtn: document.getElementById("generateBtn"),
@@ -368,7 +370,7 @@ function renderSelfies() {
 
 function addSelfieFiles(fileList) {
   clearGenError();
-  const maxFiles = state.publicInfo?.max_selfies || 8;
+  const maxFiles = state.publicInfo?.max_selfies || 7;
   const incoming = Array.from(fileList || []).filter((f) => f.type.startsWith("image/"));
   if (!incoming.length) {
     showGenError("Por favor selecciona archivos de imagen válidos (JPG, PNG o WEBP).");
@@ -377,7 +379,7 @@ function addSelfieFiles(fileList) {
 
   for (const file of incoming) {
     if (state.files.length >= maxFiles) {
-      showGenError(`Puedes subir hasta ${maxFiles} personas por sesión.`);
+      showGenError(`Puedes subir un máximo de ${maxFiles} selfies por sesión.`);
       break;
     }
     state.files.push({
@@ -388,10 +390,22 @@ function addSelfieFiles(fileList) {
   renderSelfies();
 }
 
+function selectQualityTier(tierId) {
+  state.selectedQuality = tierId;
+  els.qualityGrid.querySelectorAll(".quality-option").forEach((b) => {
+    b.classList.toggle("selected", b.dataset.quality === tierId);
+  });
+  syncAuthUI();
+}
+
 function updateGenerateButton() {
   const cost = getTierCost(state.selectedQuality);
   const credits = state.user ? state.user.credits : 0;
   const notEnough = credits < cost;
+
+  if (els.highQualityTip) {
+    els.highQualityTip.hidden = !(state.files.length >= 4 && state.selectedQuality === "normal");
+  }
 
   els.generateBtn.disabled = state.isGenerating || state.files.length === 0 || notEnough;
 
@@ -738,14 +752,12 @@ els.clearSelfiesBtn.addEventListener("click", () => {
 });
 
 els.qualityGrid.querySelectorAll(".quality-option").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    state.selectedQuality = btn.dataset.quality;
-    els.qualityGrid.querySelectorAll(".quality-option").forEach((b) => {
-      b.classList.toggle("selected", b === btn);
-    });
-    syncAuthUI();
-  });
+  btn.addEventListener("click", () => selectQualityTier(btn.dataset.quality));
 });
+
+if (els.switchToHighBtn) {
+  els.switchToHighBtn.addEventListener("click", () => selectQualityTier("alta"));
+}
 
 els.generateBtn.addEventListener("click", handleGenerate);
 els.refreshMyPhotosBtn.addEventListener("click", loadMyPhotos);

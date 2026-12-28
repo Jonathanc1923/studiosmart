@@ -75,7 +75,7 @@ USER_COOKIE_NAME = "ss_user_session"
 ADMIN_COOKIE_NAME = "ss_admin_session"
 COOKIE_MAX_AGE = SESSION_TTL_HOURS * 3600
 
-MAX_SELFIE_FILES = 8
+MAX_SELFIE_FILES = 7
 MAX_SELFIE_SIZE_BYTES = 15 * 1024 * 1024  # 15 MB
 ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 

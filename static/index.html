@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=2.3.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.4.0" />
 </head>
 <body>
   <!-- Navegación principal -->
@@ -267,17 +267,27 @@
         <div class="studio-grid">
           <div class="card">
             <div class="step-label"><span class="step-dot">1</span> Sube las selfies de tu familia</div>
-            <p class="muted">Agrega una foto nítida del rostro de cada integrante (máx. 8 personas).</p>
+            <p class="muted">Agrega una foto nítida del rostro de cada integrante (máx. 7 selfies por sesión).</p>
 
             <div class="group-guarantee">
               ✦ Garantía familiar: todas las personas que subas aparecerán juntas en cada toma de tu collage.
+            </div>
+
+            <div class="selfie-tips">
+              <div class="selfie-tips-title">Consejos para que tus fotos salgan increíbles:</div>
+              <ul>
+                <li><strong>Rostro completo y de frente</strong>, mirando hacia la cámara.</li>
+                <li><strong>Nada que tape el rostro:</strong> evita gafas de sol, gorras, manos o sombras fuertes.</li>
+                <li><strong>Sin filtros</strong> ni ediciones artificiales; usa fotos claras con buena luz.</li>
+                <li><strong>Máximo 7 selfies</strong> por sesión (una foto por integrante).</li>
+              </ul>
             </div>
 
             <div class="dropzone" id="dropzone" tabindex="0" role="button">
               <input type="file" id="selfieInput" accept="image/*" multiple hidden />
               <div style="font-size: 1.7rem; margin-bottom: 4px;">📷</div>
               <p style="font-weight: 700; font-size: 0.94rem;">Arrastra las selfies aquí o haz clic para elegir</p>
-              <p class="muted" style="font-size: 0.8rem;">JPG, PNG o WEBP · Una foto por persona</p>
+              <p class="muted" style="font-size: 0.8rem;">JPG, PNG o WEBP · Máx. 7 selfies (una por persona)</p>
             </div>
 
             <div id="selfieBar" style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:0.84rem;" hidden>
@@ -312,6 +322,14 @@
             <hr style="border:none; border-top:1px solid var(--border); margin: 22px 0;" />
 
             <div class="step-label"><span class="step-dot">3</span> Calidad y orientación</div>
+
+            <div class="quality-recommend-banner" id="highQualityTip" hidden>
+              <div>
+                <strong>✦ Recomendación para 4 o más personas</strong>
+                <p>Cuando participan 4 o más integrantes, te sugerimos usar <strong>Calidad Alta</strong> para lograr mayor nitidez y parecido en cada rostro. La decisión es totalmente tuya.</p>
+              </div>
+              <button type="button" class="btn btn-cyan btn-sm" id="switchToHighBtn">Cambiar a Calidad Alta</button>
+            </div>
 
             <div class="quality-grid" id="qualityGrid">
               <button type="button" class="quality-option selected" data-quality="normal">
@@ -434,6 +452,6 @@
     </div>
   </footer>
 
-  <script src="/static/app.js?v=2.2.0"></script>
+  <script src="/static/app.js?v=2.4.0"></script>
 </body>
 </html>
