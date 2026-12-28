@@ -285,6 +285,11 @@ async def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/favicon.ico")
+async def favicon() -> FileResponse:
+    return FileResponse(STATIC_DIR / "assets" / "favicon.ico", media_type="image/x-icon")
+
+
 @app.get("/")
 async def serve_index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
