@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=2.2.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.3.0" />
 </head>
 <body>
   <header class="navbar">
@@ -95,7 +95,7 @@
       </div>
 
       <!-- Crear usuario + Configuración WhatsApp -->
-      <div class="studio-grid" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); margin-bottom: 24px;">
+      <div class="admin-two-col">
         <div class="card">
           <h3 style="margin-bottom: 12px;">Crear nuevo cliente</h3>
           <form id="createUserForm">
@@ -103,7 +103,7 @@
               <label for="newFullName">Nombre completo</label>
               <input type="text" id="newFullName" class="input" placeholder="Ej. Familia Rodríguez" required />
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="form-row-2">
               <div class="field">
                 <label for="newUsername">Usuario (para iniciar sesión)</label>
                 <input type="text" id="newUsername" class="input" placeholder="ej. familia.rodriguez" required />
@@ -113,7 +113,7 @@
                 <input type="text" id="newPassword" class="input" placeholder="Mínimo 4 caracteres" required />
               </div>
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:end;">
+            <div class="form-row-2">
               <div class="field">
                 <label for="newCredits">Créditos iniciales (0 a 100)</label>
                 <input type="number" id="newCredits" class="input" min="0" max="100" value="10" required />
