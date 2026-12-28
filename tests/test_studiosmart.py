@@ -55,6 +55,7 @@ def test_public_pages_no_admin_link_no_technical_leaks_and_healthz():
     assert "recuerdo familiar" in low
     assert "6 fotografías" not in low
     assert 'href="/admin"' not in low  # Admin solo accesible por barra URL
+    assert 'id="planes"' not in low  # Sin info de créditos en el inicio público
     assert 'id="progressFill"' in r_home.text  # Barra de progreso 60s
     for forbidden in ("replicate", "gpt", "sunburst", "openai", "api_token"):
         assert forbidden not in low
