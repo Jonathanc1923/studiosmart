@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudioSmart · Sesiones Fotográficas Familiares</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.2.0" />
+</head>
+<body>
+  <!-- Navegación principal -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="#inicio" class="brand-link" id="brandHomeLink">
+        <img src="/static/assets/logo-icon.jpg" alt="StudioSmart" class="brand-logo-icon" />
+        <div class="brand-text">
+          <span class="brand-title">Studio<span>Smart</span></span>
+          <span class="brand-tag">Estudio de Sesiones Familiares</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" id="publicNavLinks">
+        <a href="#razones">¿Por qué un recuerdo?</a>
+        <a href="#como-funciona">Cómo funciona</a>
+        <a href="#tematicas">Temáticas</a>
+        <a href="#planes">Créditos</a>
+        <a href="#acceso">Acceso Clientes</a>
+      </nav>
+
+      <div class="nav-right">
+        <a href="#acceso" class="btn btn-primary btn-sm" id="navLoginBtn">Iniciar sesión</a>
+
+        <span class="credit-pill" id="navCreditsPill" hidden>
+          <span class="spark">✦</span>
+          <span id="navCreditsText">0 créditos</span>
+        </span>
+        <button type="button" class="btn btn-outline btn-sm" id="navStudioBtn" hidden>Mi Estudio</button>
+        <button type="button" class="btn btn-outline btn-sm" id="navLogoutBtn" hidden>Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== VISTA PÚBLICA / LANDING ==================== -->
+  <div id="landingView">
+    <section class="hero" id="inicio">
+      <div class="container hero-grid">
+        <div>
+          <span class="hero-badge">✦ Sesiones familiares en formato collage</span>
+          <h1>
+            Tu <span class="accent">sesión familiar</span> perfecta, convertida en un recuerdo para toda la vida
+          </h1>
+          <p class="hero-lead">
+            En <strong>StudioSmart</strong> transformamos tus selfies cotidianas en una sesión familiar completa en formato collage.
+            Elige entre decenas de escenarios elegantes, cálidos, navideños o al aire libre, y recibe retratos llenos de ternura donde
+            <strong>aparece toda tu familia junta en cada fotografía</strong>.
+          </p>
+          <div class="hero-actions">
+            <a href="#acceso" class="btn btn-primary btn-lg" id="heroStartBtn">Entrar a mi cuenta</a>
+            <a href="#tematicas" class="btn btn-outline btn-lg">Explorar temáticas</a>
+          </div>
+          <div class="hero-highlights">
+            <span>✓ Sesión familiar completa en collage</span>
+            <span>✓ Toda la familia junta en cada foto</span>
+            <span>✓ Descarga inmediata lista para imprimir</span>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-logo-banner">
+            <img src="/static/assets/logo.jpg" alt="Logo StudioSmart" class="hero-logo-img" />
+          </div>
+          <div class="hero-mosaic">
+            <img src="/static/assets/themes/hoja-familiar-estudio.jpg?v=hd1" alt="Estudio Familiar Luminoso" />
+            <img src="/static/assets/themes/hollywood-bn.jpg?v=hd1" alt="Editorial de Hollywood B&N" />
+            <img src="/static/assets/themes/playa-hora-dorada.jpg?v=hd1" alt="Playa al Atardecer" />
+            <img src="/static/assets/themes/pijamas-navidenos.jpg?v=hd1" alt="Pijamas Navideños" />
+            <img src="/static/assets/themes/corbata-negra.jpg?v=hd1" alt="Gala Corbata Negra" />
+            <img src="/static/assets/themes/banco-jardin.jpg?v=hd1" alt="Banco de Jardín Botánico" />
+          </div>
+          <p class="hero-mosaic-caption">Más de 80 temáticas pensadas para tu próxima sesión familiar</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Razones para tener un recuerdo familiar -->
+    <section class="section section-alt" id="razones">
+      <div class="container">
+        <div class="section-heading">
+          <h2>¿Por qué guardar un recuerdo familiar?</h2>
+          <p class="muted">
+            Las fotos del día a día se pierden en el teléfono, pero una sesión familiar reúne en una sola imagen el amor, la unión y la historia de quienes más quieres.
+          </p>
+        </div>
+
+        <div class="reasons-grid">
+          <article class="reason-card">
+            <div class="reason-icon" aria-hidden="true">💛</div>
+            <h3>El tiempo pasa rápido</h3>
+            <p class="muted">
+              Los niños crecen en un abrir y cerrar de ojos y cada etapa es irrepetible. Un retrato familiar detiene ese instante para revivirlo siempre.
+            </p>
+          </article>
+
+          <article class="reason-card">
+            <div class="reason-icon" aria-hidden="true">👨‍👩‍👧‍👦</div>
+            <h3>Todos juntos, por fin en la misma foto</h3>
+            <p class="muted">
+              Siempre falta quien toma la foto o cuesta coincidir en agenda. Aquí toda la familia aparece reunida, sonriendo y compartiendo en cada toma.
+            </p>
+          </article>
+
+          <article class="reason-card">
+            <div class="reason-icon" aria-hidden="true">🎁</div>
+            <h3>El regalo más emotivo</h3>
+            <p class="muted">
+              No hay obsequio que emocione más a madres, padres y abuelos que un cuadro familiar elegante para fechas especiales, aniversarios o Navidad.
+            </p>
+          </article>
+
+          <article class="reason-card">
+            <div class="reason-icon" aria-hidden="true">🏡</div>
+            <h3>Llena tu hogar de calidez</h3>
+            <p class="muted">
+              Decorar tus espacios con retratos familiares refuerza el sentido de pertenencia y recuerda cada día lo más valioso que tienes.
+            </p>
+          </article>
+
+          <article class="reason-card">
+            <div class="reason-icon" aria-hidden="true">✨</div>
+            <h3>Sin estrés ni traslados</h3>
+            <p class="muted">
+              Olvídate de coordinar vestuarios, niños cansados o agendas imposibles. Desde la comodidad de tu casa creas tu sesión familiar en minutos.
+            </p>
+          </article>
+
+          <article class="reason-card">
+            <div class="reason-icon" aria-hidden="true">🖼️</div>
+            <h3>Un legado para las próximas generaciones</h3>
+            <p class="muted">
+              Las fotografías familiares se convierten en tesoros que pasan de generación en generación, contando quiénes fuimos y cuánto nos quisimos.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="como-funciona">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Así creas tu sesión familiar en StudioSmart</h2>
+          <p class="muted">
+            Un proceso simple y rápido para obtener retratos familiares llenos de luz y armonía, listos para compartir o enmarcar.
+          </p>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card">
+            <div class="step-num">1</div>
+            <h3>Sube las selfies de tu familia</h3>
+            <p class="muted">
+              Agrega una fotografía clara de cada integrante que deseas ver en la sesión: pareja, hijos, padres, abuelos o seres queridos.
+            </p>
+          </article>
+          <article class="step-card">
+            <div class="step-num">2</div>
+            <h3>Elige tu temática favorita</h3>
+            <p class="muted">
+              Selecciona el ambiente ideal para tu recuerdo: estudio luminoso clásico, blanco y negro editorial, playa al atardecer, gala formal, Navidad y muchos más.
+            </p>
+          </article>
+          <article class="step-card">
+            <div class="step-num">3</div>
+            <h3>Descarga tu sesión familiar</h3>
+            <p class="muted">
+              Recibe tu collage familiar con varias poses espontáneas y naturales, vestuario coordinado y toda tu familia junta en cada fotografía.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="tematicas">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Explora nuestras temáticas familiares</h2>
+          <p class="muted">
+            Cada estilo recrea una sesión familiar completa en formato collage con vestuario, iluminación y escenario coordinados.
+          </p>
+        </div>
+
+        <div class="filter-bar">
+          <div class="category-tabs" id="landingCategoryTabs"></div>
+          <input type="search" class="search-input" id="landingThemeSearch" placeholder="Buscar temática..." />
+        </div>
+
+        <div class="themes-grid" id="landingThemesGrid"></div>
+      </div>
+    </section>
+
+    <section class="section" id="planes">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Calidad flexible por créditos</h2>
+          <p class="muted">
+            Tu cuenta puede acumular hasta 100 créditos. Elige la calidad ideal para cada recuerdo familiar y consulta siempre tu saldo disponible.
+          </p>
+        </div>
+
+        <div class="plans-grid">
+          <article class="plan-card">
+            <span class="plan-tag">Uso diario</span>
+            <h3>Calidad Normal</h3>
+            <div class="plan-price">1 <span>crédito / sesión</span></div>
+            <p class="muted">Perfecta para probar temáticas, crear recuerdos familiares y compartir con tus seres queridos.</p>
+            <ul class="plan-list">
+              <li>✓ Sesión familiar en formato collage</li>
+              <li>✓ Toda la familia junta en cada toma</li>
+              <li>✓ Acceso a todas las temáticas</li>
+              <li>✓ Guardado en tu galería personal</li>
+            </ul>
+          </article>
+
+          <article class="plan-card featured">
+            <span class="plan-tag">Acabado superior</span>
+            <h3>Calidad Alta</h3>
+            <div class="plan-price">5 <span>créditos / sesión</span></div>
+            <p class="muted">Ideal para tus recuerdos favoritos, regalos inolvidables o impresiones enmarcadas de gran nitidez.</p>
+            <ul class="plan-list">
+              <li>✓ Máximo detalle facial y textura natural</li>
+              <li>✓ Sesión familiar en formato collage</li>
+              <li>✓ Toda la familia junta en cada toma</li>
+              <li>✓ Descarga directa sin marcas de agua</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="acceso">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Acceso a tu cuenta de cliente</h2>
+          <p class="muted">
+            Ingresa con el usuario y contraseña que te asignamos para crear tus sesiones familiares y descargar tus recuerdos.
+          </p>
+        </div>
+
+        <div class="login-section-wrap">
+          <div class="card">
+            <div class="alert alert-danger" id="loginError" hidden></div>
+            <form id="loginForm">
+              <div class="field">
+                <label for="loginUsername">Usuario</label>
+                <input type="text" id="loginUsername" class="input" placeholder="Tu nombre de usuario" autocomplete="username" required />
+              </div>
+              <div class="field">
+                <label for="loginPassword">Contraseña</label>
+                <input type="password" id="loginPassword" class="input" placeholder="Tu contraseña" autocomplete="current-password" required />
+              </div>
+              <button type="submit" class="btn btn-primary btn-block btn-lg" id="loginSubmitBtn">
+                Ingresar a StudioSmart
+              </button>
+            </form>
+
+            <div style="margin-top: 18px; text-align: center; padding-top: 16px; border-top: 1px solid var(--border);">
+              <p class="muted" style="margin-bottom: 10px;">¿Aún no tienes cuenta o deseas adquirir créditos?</p>
+              <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm" id="landingWhatsappBtn">
+                💬 Escribir por WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== VISTA AUTENTICADA / MI ESTUDIO ==================== -->
+  <main class="studio-shell" id="studioView" hidden>
+    <div class="container">
+      <div class="studio-header">
+        <div>
+          <h2 id="welcomeUserTitle">Hola, bienvenido a StudioSmart</h2>
+          <p class="muted" id="welcomeCreditsSub">Tienes 0 créditos disponibles en tu cuenta.</p>
+        </div>
+
+        <div class="studio-tabs">
+          <button type="button" class="studio-tab active" data-tab="create">Crear Sesión</button>
+          <button type="button" class="studio-tab" data-tab="photos">Mis Fotos (<span id="myPhotosCount">0</span>)</button>
+          <button type="button" class="studio-tab" data-tab="landing">Ver Inicio</button>
+        </div>
+      </div>
+
+      <!-- Aviso de créditos agotados / WhatsApp -->
+      <div class="whatsapp-banner" id="outOfCreditsBanner" hidden>
+        <div>
+          <h3 id="outOfCreditsTitle">Te quedaste sin créditos disponibles</h3>
+          <p id="outOfCreditsText">Comunícate con nuestro equipo por WhatsApp para comprar más créditos y continuar creando tus sesiones familiares.</p>
+        </div>
+        <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" id="studioWhatsappBtn">
+          💬 Comprar más créditos por WhatsApp
+        </a>
+      </div>
+
+      <!-- TAB 1: CREAR SESIÓN -->
+      <section id="tabCreate">
+        <div class="studio-grid">
+          <div class="card">
+            <div class="step-label"><span class="step-dot">1</span> Sube las selfies de tu familia</div>
+            <p class="muted">Agrega una foto nítida del rostro de cada integrante (máx. 8 personas).</p>
+
+            <div class="group-guarantee">
+              ✦ Garantía familiar: todas las personas que subas aparecerán juntas en cada toma de tu collage.
+            </div>
+
+            <div class="dropzone" id="dropzone" tabindex="0" role="button">
+              <input type="file" id="selfieInput" accept="image/*" multiple hidden />
+              <div style="font-size: 1.7rem; margin-bottom: 4px;">📷</div>
+              <p style="font-weight: 700; font-size: 0.94rem;">Arrastra las selfies aquí o haz clic para elegir</p>
+              <p class="muted" style="font-size: 0.8rem;">JPG, PNG o WEBP · Una foto por persona</p>
+            </div>
+
+            <div id="selfieBar" style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:0.84rem;" hidden>
+              <strong id="selfieCountText">0 integrantes seleccionados</strong>
+              <div style="display:flex; gap:10px;">
+                <button type="button" class="btn btn-outline btn-sm" id="addMoreSelfiesBtn">+ Agregar</button>
+                <button type="button" class="btn btn-danger btn-sm" id="clearSelfiesBtn">Limpiar</button>
+              </div>
+            </div>
+
+            <div class="selfie-grid" id="selfieGrid"></div>
+
+            <hr style="border:none; border-top:1px solid var(--border); margin: 22px 0;" />
+
+            <div class="step-label"><span class="step-dot">2</span> Elige la temática de tu sesión familiar</div>
+            <div class="selected-theme-bar" id="selectedThemeBar">
+              <img id="selectedThemeImg" src="/static/assets/themes/hoja-familiar-estudio.jpg" alt="" />
+              <div>
+                <div style="font-size:0.75rem; color:var(--cyan-dark); font-weight:800; text-transform:uppercase;">Temática seleccionada</div>
+                <strong id="selectedThemeName">Estudio Familiar Luminoso</strong>
+                <div class="muted" style="font-size:0.78rem;" id="selectedThemeDesc"></div>
+              </div>
+            </div>
+
+            <div class="filter-bar" style="margin-bottom: 10px;">
+              <div class="category-tabs" id="studioCategoryTabs"></div>
+              <input type="search" class="search-input" id="studioThemeSearch" placeholder="Buscar temática..." style="min-width:160px; flex:1;" />
+            </div>
+
+            <div class="themes-grid compact" id="studioThemesGrid"></div>
+
+            <hr style="border:none; border-top:1px solid var(--border); margin: 22px 0;" />
+
+            <div class="step-label"><span class="step-dot">3</span> Calidad y orientación</div>
+
+            <div class="quality-grid" id="qualityGrid">
+              <button type="button" class="quality-option selected" data-quality="normal">
+                <div class="quality-option-top">
+                  <span class="quality-option-title">Calidad Normal</span>
+                  <span class="quality-cost">1 crédito</span>
+                </div>
+                <p class="quality-option-desc">Excelente acabado para compartir y explorar estilos.</p>
+              </button>
+
+              <button type="button" class="quality-option" data-quality="alta">
+                <div class="quality-option-top">
+                  <span class="quality-option-title">Calidad Alta</span>
+                  <span class="quality-cost">5 créditos</span>
+                </div>
+                <p class="quality-option-desc">Mayor nitidez y detalle superior para conservar o imprimir.</p>
+              </button>
+            </div>
+
+            <div class="field">
+              <label for="aspectSelect">Orientación del collage</label>
+              <select id="aspectSelect">
+                <option value="3:2" selected>Horizontal</option>
+                <option value="2:3">Vertical</option>
+                <option value="1:1">Cuadrada</option>
+              </select>
+            </div>
+
+            <div class="alert alert-danger" id="generateError" hidden></div>
+
+            <button type="button" class="btn btn-primary btn-block btn-lg" id="generateBtn" disabled>
+              Crear mi sesión familiar (1 crédito)
+            </button>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
+              <div>
+                <h3>Tu sesión familiar</h3>
+                <p class="muted" id="resultSubtitle">Aquí aparecerá tu collage familiar listo para ver y descargar.</p>
+              </div>
+              <div style="display:flex; gap:8px;" id="resultActions" hidden>
+                <button type="button" class="btn btn-outline btn-sm" id="zoomResultBtn">Ampliar</button>
+                <a class="btn btn-primary btn-sm" id="downloadResultBtn" download>Descargar foto</a>
+              </div>
+            </div>
+
+            <div class="stage">
+              <div class="empty-stage" id="emptyStage">
+                <div class="collage-icon" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                  <span></span><span></span><span></span>
+                </div>
+                <h4 style="margin-bottom:6px;">Listo para crear tu recuerdo familiar</h4>
+                <p class="muted">Sube las selfies de tu familia, elige una temática y pulsa crear. Todos los integrantes aparecerán juntos en cada fotografía del collage.</p>
+              </div>
+
+              <div class="loading-stage" id="loadingStage" hidden>
+                <div class="spinner"></div>
+                <h4 style="margin-bottom:6px;">Preparando tu sesión familiar…</h4>
+                <p class="muted" id="loadingNote">Componiendo tu collage con toda la familia junta.</p>
+
+                <div class="progress-wrap">
+                  <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+                    <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+                  </div>
+                  <div class="progress-meta">
+                    <span id="progressPercent">0%</span>
+                    <span id="loadingTimer">Faltan aprox. 60 s</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="result-img-wrap" id="resultImgWrap" hidden>
+                <img id="resultImg" alt="Sesión familiar generada" />
+              </div>
+            </div>
+
+            <div class="meta-chips" id="resultMetaChips" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: MIS FOTOS -->
+      <section id="tabPhotos" hidden>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; flex-wrap:wrap;">
+            <div>
+              <h3>Mis recuerdos familiares</h3>
+              <p class="muted">Todas tus sesiones quedan guardadas en tu cuenta para verlas y descargarlas cuando quieras.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="refreshMyPhotosBtn">Actualizar galería</button>
+          </div>
+          <div class="photos-grid" id="myPhotosGrid">
+            <p class="muted">Aún no has creado sesiones familiares.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" hidden>
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Cerrar">✕</button>
+    <img id="lightboxImg" alt="Vista ampliada" />
+    <div class="lightbox-footer">
+      <span id="lightboxCaption"></span>
+      <a class="btn btn-cyan btn-sm" id="lightboxDownload" download>Descargar original</a>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>StudioSmart</strong> · Sesiones fotográficas familiares en collage.
+      </div>
+      <div style="display:flex; gap:18px; align-items:center;">
+        <a href="#" target="_blank" rel="noopener noreferrer" id="footerWhatsappLink">Soporte por WhatsApp</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/app.js?v=2.2.0"></script>
+</body>
+</html>
