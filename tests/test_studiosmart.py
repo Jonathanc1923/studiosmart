@@ -351,3 +351,93 @@ def test_security_credits_concurrency_coded_errors_and_admin_reports():
         for err in dash_after.get("error_reports", []):
             admin.patch(f"/api/admin/errors/{err['id']}", json={"resolved": True})
         admin.delete("/api/admin/errors/resolved")
+
+
+def test_free_trial_easy_credentials_single_normal_photo_and_upgrade():
+    admin = TestClient(app)
+    trial_client = TestClient(app)
+
+    assert admin.post("/api/admin/login", json={"password": "Dosmil123#"}).status_code == 200
+
+    res = admin.post("/api/admin/users/trial", json={"full_name": "Sofía López"})
+    assert res.status_code == 200, res.text
+    payload = res.json()
+    username = payload["username"]
+    code = payload["code"]
+    trial_user = payload["user"]
+    tid = trial_user["id"]
+
+    # Easy credentials check: lowercase letters + digits, 4-digit numeric code, 1 credit, is_trial=True
+    assert username.startswith("sofia") and username.isalnum() and username.islower()
+    assert len(code) == 4 and code.isdigit()
+    assert trial_user["credits"] == 1
+    assert trial_user["is_trial"] is True
+
+    clean_env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("REPLICATE_API_TOKEN", "REPLICATE_API_KEY", "REPLICATE_KEY"))
+    }
+    clean_env["REPLICATE_API_TOKENS"] = "r8_trial_k1"
+
+    try:
+        with patch.dict(os.environ, clean_env, clear=True):
+            key_pool.sync_keys()
+            key_pool.reset_key_states()
+
+            r_login = trial_client.post("/api/auth/login", json={"username": username, "password": code})
+            assert r_login.status_code == 200
+            assert r_login.json()["user"]["is_trial"] is True
+            assert r_login.json()["user"]["credits"] == 1
+
+            files_1 = [("files", ("p1.png", SELFIE_BYTES, "image/png"))]
+
+            # Trial account MUST be blocked from Calidad Alta (403)
+            r_alta = trial_client.post(
+                "/api/generate",
+                files=files_1,
+                data={"theme_id": "hoja-familiar-estudio", "quality_tier": "alta"},
+            )
+            assert r_alta.status_code == 403
+
+            used_qualities = []
+
+            def fake_run(self, model_id, input):
+                used_qualities.append(input["quality"])
+                return [FakeFileOutput()]
+
+            with patch.object(replicate.Client, "run", fake_run):
+                # 1st image in Calidad Normal succeeds
+                r_ok = trial_client.post(
+                    "/api/generate",
+                    files=files_1,
+                    data={"theme_id": "hoja-familiar-estudio", "quality_tier": "normal"},
+                )
+                assert r_ok.status_code == 200, r_ok.text
+                assert r_ok.json()["credits"] == 0
+                assert used_qualities[-1] == "low"
+
+                # 2nd image MUST be rejected (only 1 photo allowed)
+                r_second = trial_client.post(
+                    "/api/generate",
+                    files=files_1,
+                    data={"theme_id": "hoja-familiar-estudio", "quality_tier": "normal"},
+                )
+                assert r_second.status_code == 402
+
+                # Admin upgrades trial user to full account + 5 credits -> now Alta works
+                assert admin.patch(f"/api/admin/users/{tid}/trial", json={"is_trial": False}).status_code == 200
+                assert admin.patch(f"/api/admin/users/{tid}/credits", json={"delta": 5}).status_code == 200
+                r_alta_ok = trial_client.post(
+                    "/api/generate",
+                    files=files_1,
+                    data={"theme_id": "hollywood-bn", "quality_tier": "alta"},
+                )
+                assert r_alta_ok.status_code == 200
+                assert used_qualities[-1] == "medium"
+    finally:
+        admin.delete(f"/api/admin/users/{tid}")
+        dash_after = admin.get("/api/admin/dashboard").json()
+        for err in dash_after.get("error_reports", []):
+            admin.patch(f"/api/admin/errors/{err['id']}", json={"resolved": True})
+        admin.delete("/api/admin/errors/resolved")

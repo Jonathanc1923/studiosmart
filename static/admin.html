@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=2.3.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.5.0" />
 </head>
 <body>
   <header class="navbar">
@@ -94,6 +94,42 @@
         <div class="kpi-card">
           <div class="kpi-label">Errores sin resolver</div>
           <div class="kpi-value" id="kpiErrors" style="color:var(--danger);">0</div>
+        </div>
+      </div>
+
+      <!-- Generador rápido de Muestra Gratis -->
+      <div class="card trial-admin-card" style="margin-bottom: 24px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
+          <div>
+            <h3>🎁 Generar Muestra Gratis (1 foto · Calidad Normal)</h3>
+            <p class="muted">Crea al instante un usuario corto y un código numérico de 4 dígitos fáciles de escribir, con acceso limitado a <strong>1 sola sesión en Calidad Normal</strong>.</p>
+          </div>
+        </div>
+
+        <form id="createTrialForm" style="display:flex; gap:12px; flex-wrap:wrap; align-items:end;">
+          <div class="field" style="flex:1; min-width:220px; margin-bottom:0;">
+            <label for="trialFullName">Nombre del cliente (opcional)</label>
+            <input type="text" id="trialFullName" class="input" placeholder="Ej. María (dejar vacío para usuario muestra###)" />
+          </div>
+          <button type="submit" class="btn btn-primary" id="createTrialBtn">🎁 Generar muestra gratis</button>
+        </form>
+
+        <div class="trial-result-box" id="trialResultBox" hidden>
+          <div class="trial-creds-row">
+            <div class="trial-cred-item">
+              <span class="trial-cred-label">Usuario</span>
+              <strong class="trial-cred-value" id="trialOutUser">muestra000</strong>
+            </div>
+            <div class="trial-cred-item">
+              <span class="trial-cred-label">Código de acceso</span>
+              <strong class="trial-cred-value" id="trialOutCode">0000</strong>
+            </div>
+            <div class="trial-cred-actions">
+              <button type="button" class="btn btn-whatsapp btn-sm" id="copyTrialWaBtn">📋 Copiar mensaje WhatsApp</button>
+              <button type="button" class="btn btn-outline btn-sm" id="copyTrialShortBtn">Copiar usuario y código</button>
+            </div>
+          </div>
+          <pre class="trial-wa-preview" id="trialWaPreview"></pre>
         </div>
       </div>
 
@@ -291,6 +327,6 @@
     </div>
   </div>
 
-  <script src="/static/admin.js?v=2.2.0"></script>
+  <script src="/static/admin.js?v=2.5.0"></script>
 </body>
 </html>

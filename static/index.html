@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=2.4.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.5.0" />
 </head>
 <body>
   <!-- Navegación principal -->
@@ -218,8 +218,8 @@
                 <input type="text" id="loginUsername" class="input" placeholder="Tu nombre de usuario" autocomplete="username" required />
               </div>
               <div class="field">
-                <label for="loginPassword">Contraseña</label>
-                <input type="password" id="loginPassword" class="input" placeholder="Tu contraseña" autocomplete="current-password" required />
+                <label for="loginPassword">Contraseña o código</label>
+                <input type="password" id="loginPassword" class="input" placeholder="Tu contraseña o código de acceso" autocomplete="current-password" required />
               </div>
               <button type="submit" class="btn btn-primary btn-block btn-lg" id="loginSubmitBtn">
                 Ingresar a StudioSmart
@@ -252,6 +252,17 @@
           <button type="button" class="studio-tab" data-tab="photos">Mis Fotos (<span id="myPhotosCount">0</span>)</button>
           <button type="button" class="studio-tab" data-tab="landing">Ver Inicio</button>
         </div>
+      </div>
+
+      <!-- Banner de Muestra Gratis -->
+      <div class="trial-client-banner" id="trialBanner" hidden>
+        <div>
+          <strong>🎁 Muestra Gratis activa</strong>
+          <p>Tienes acceso a crear <strong>1 sesión familiar en Calidad Normal</strong>. Si te encanta tu recuerdo, escríbenos por WhatsApp para activar tu cuenta completa.</p>
+        </div>
+        <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm" id="trialWhatsappBtn">
+          💬 Quiero el paquete completo
+        </a>
       </div>
 
       <!-- Aviso de créditos agotados / WhatsApp -->
@@ -343,12 +354,12 @@
                 <p class="quality-option-desc">Excelente acabado para compartir y explorar estilos.</p>
               </button>
 
-              <button type="button" class="quality-option" data-quality="alta">
+              <button type="button" class="quality-option" data-quality="alta" id="highQualityOption">
                 <div class="quality-option-top">
                   <span class="quality-option-title">Calidad Alta</span>
-                  <span class="quality-cost">5 créditos</span>
+                  <span class="quality-cost" id="highQualityBadge">5 créditos</span>
                 </div>
-                <p class="quality-option-desc">Mayor nitidez y detalle superior para conservar o imprimir.</p>
+                <p class="quality-option-desc" id="highQualityDesc">Mayor nitidez y detalle superior para conservar o imprimir.</p>
               </button>
             </div>
 
@@ -455,6 +466,6 @@
     </div>
   </footer>
 
-  <script src="/static/app.js?v=2.4.0"></script>
+  <script src="/static/app.js?v=2.5.0"></script>
 </body>
 </html>

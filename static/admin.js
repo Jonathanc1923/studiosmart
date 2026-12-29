@@ -23,6 +23,16 @@ const els = {
   kpiKeys: document.getElementById("kpiKeys"),
   kpiErrors: document.getElementById("kpiErrors"),
 
+  createTrialForm: document.getElementById("createTrialForm"),
+  trialFullName: document.getElementById("trialFullName"),
+  createTrialBtn: document.getElementById("createTrialBtn"),
+  trialResultBox: document.getElementById("trialResultBox"),
+  trialOutUser: document.getElementById("trialOutUser"),
+  trialOutCode: document.getElementById("trialOutCode"),
+  trialWaPreview: document.getElementById("trialWaPreview"),
+  copyTrialWaBtn: document.getElementById("copyTrialWaBtn"),
+  copyTrialShortBtn: document.getElementById("copyTrialShortBtn"),
+
   createUserForm: document.getElementById("createUserForm"),
   newFullName: document.getElementById("newFullName"),
   newUsername: document.getElementById("newUsername"),
@@ -172,9 +182,15 @@ function renderUsersTable() {
 
   for (const user of filtered) {
     const tr = document.createElement("tr");
+    const trialBadge = user.is_trial
+      ? `<span class="badge badge-warn" style="margin-left:6px;">Muestra gratis</span>`
+      : "";
+    const convertBtn = user.is_trial
+      ? `<button type="button" class="btn btn-cyan btn-sm" data-convert-full>Pasar a completa</button>`
+      : "";
     tr.innerHTML = `
       <td>
-        <strong>${escapeHtml(user.full_name)}</strong><br/>
+        <strong>${escapeHtml(user.full_name)}</strong>${trialBadge}<br/>
         <span class="muted" style="font-size:0.8rem;">@${escapeHtml(user.username)} · Último ingreso: ${formatDate(user.last_login_at)}</span>
       </td>
       <td>
@@ -201,6 +217,7 @@ function renderUsersTable() {
       </td>
       <td>
         <div class="row-actions">
+          ${convertBtn}
           <button type="button" class="btn ${user.is_active ? "btn-danger" : "btn-primary"} btn-sm" data-toggle-access>
             ${user.is_active ? "Quitar acceso" : "Dar acceso"}
           </button>
@@ -210,6 +227,22 @@ function renderUsersTable() {
         </div>
       </td>
     `;
+
+    const convEl = tr.querySelector("[data-convert-full]");
+    if (convEl) {
+      convEl.addEventListener("click", async () => {
+        try {
+          await apiJson(`/api/admin/users/${user.id}/trial`, {
+            method: "PATCH",
+            body: JSON.stringify({ is_trial: false }),
+          });
+          notify(`@${user.username} ahora tiene cuenta completa (puede usar Calidad Normal y Alta).`);
+          loadDashboard();
+        } catch (err) {
+          notify(err.message, true);
+        }
+      });
+    }
 
     tr.querySelectorAll("[data-delta]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -502,6 +535,69 @@ els.adminLogoutBtn.addEventListener("click", async () => {
 
 els.refreshDashboardBtn.addEventListener("click", loadDashboard);
 els.userSearchInput.addEventListener("input", renderUsersTable);
+
+let lastTrialInfo = null;
+
+function buildTrialWhatsappMessage(username, code) {
+  const siteUrl = window.location.origin;
+  return (
+    `¡Hola! 😊 Aquí tienes tu *muestra gratis* de *StudioSmart* 📸✨\n\n` +
+    `🌐 *Ingresa aquí:* ${siteUrl}\n` +
+    `👤 *Usuario:* ${username}\n` +
+    `🔑 *Código:* ${code}\n\n` +
+    `Incluye *1 sesión familiar gratis en Calidad Normal*.\n` +
+    `📌 *Tip:* sube selfies con el rostro completo, de frente, sin filtros y sin lentes ni gorras.\n\n` +
+    `¡Cuando veas tu resultado me avisas si deseas activar el paquete de 15 fotos familiares! 💛`
+  );
+}
+
+async function copyText(text, okMsg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    notify(okMsg);
+  } catch {
+    prompt("Copia este texto:", text);
+  }
+}
+
+els.createTrialForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  els.createTrialBtn.disabled = true;
+  try {
+    const res = await apiJson("/api/admin/users/trial", {
+      method: "POST",
+      body: JSON.stringify({ full_name: els.trialFullName.value.trim() }),
+    });
+    lastTrialInfo = { username: res.username, code: res.code };
+    els.trialOutUser.textContent = res.username;
+    els.trialOutCode.textContent = res.code;
+    els.trialWaPreview.textContent = buildTrialWhatsappMessage(res.username, res.code);
+    els.trialResultBox.hidden = false;
+    els.trialFullName.value = "";
+    notify(`Muestra gratis creada: usuario "${res.username}" · código "${res.code}" (1 foto Calidad Normal).`);
+    loadDashboard();
+  } catch (err) {
+    notify(err.message, true);
+  } finally {
+    els.createTrialBtn.disabled = false;
+  }
+});
+
+els.copyTrialWaBtn.addEventListener("click", () => {
+  if (!lastTrialInfo) return;
+  copyText(
+    buildTrialWhatsappMessage(lastTrialInfo.username, lastTrialInfo.code),
+    "Mensaje de WhatsApp copiado al portapapeles."
+  );
+});
+
+els.copyTrialShortBtn.addEventListener("click", () => {
+  if (!lastTrialInfo) return;
+  copyText(
+    `Usuario: ${lastTrialInfo.username}\nCódigo: ${lastTrialInfo.code}`,
+    "Usuario y código copiados al portapapeles."
+  );
+});
 
 els.createUserForm.addEventListener("submit", async (e) => {
   e.preventDefault();

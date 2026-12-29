@@ -6,6 +6,7 @@ import hashlib
 import os
 import secrets
 import sqlite3
+import unicodedata
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -136,6 +137,7 @@ def init_db() -> None:
                 password_hash TEXT NOT NULL,
                 credits INTEGER NOT NULL DEFAULT 0 CHECK (credits >= 0 AND credits <= {MAX_CREDITS}),
                 is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+                is_trial INTEGER NOT NULL DEFAULT 0 CHECK (is_trial IN (0, 1)),
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 last_login_at TEXT
@@ -210,6 +212,11 @@ def init_db() -> None:
         )
 
         with atomic_write(conn):
+            # Migración segura para bases de datos existentes sin columna is_trial
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+            if "is_trial" not in cols:
+                conn.execute("ALTER TABLE users ADD COLUMN is_trial INTEGER NOT NULL DEFAULT 0")
+
             # Guardar hash de contraseña de administrador si aún no existe
             row = conn.execute(
                 "SELECT value FROM app_settings WHERE key = 'admin_password_hash'"
@@ -305,7 +312,7 @@ def get_session_user(raw_token: str | None) -> dict[str, Any] | None:
     with db_connection() as conn:
         row = conn.execute(
             """
-            SELECT u.id, u.username, u.full_name, u.credits, u.is_active, u.created_at, u.last_login_at
+            SELECT u.id, u.username, u.full_name, u.credits, u.is_active, u.is_trial, u.created_at, u.last_login_at
             FROM sessions s
             JOIN users u ON u.id = s.user_id
             WHERE s.token_hash = ? AND s.role = 'user' AND s.expires_at > ?
@@ -314,7 +321,10 @@ def get_session_user(raw_token: str | None) -> dict[str, Any] | None:
         ).fetchone()
         if not row or not row["is_active"]:
             return None
-        return dict(row)
+        d = dict(row)
+        d["is_active"] = bool(d["is_active"])
+        d["is_trial"] = bool(d["is_trial"])
+        return d
 
 
 def is_valid_admin_session(raw_token: str | None) -> bool:
@@ -360,6 +370,7 @@ def authenticate_user(username: str, password: str) -> dict[str, Any] | None:
             "full_name": row["full_name"],
             "credits": row["credits"],
             "is_active": bool(row["is_active"]),
+            "is_trial": bool(row["is_trial"]),
             "created_at": row["created_at"],
             "last_login_at": now_iso,
         }
@@ -371,6 +382,8 @@ def create_user(
     full_name: str = "",
     initial_credits: int = 10,
     is_active: bool = True,
+    is_trial: bool = False,
+    ledger_reason: str = "Créditos iniciales asignados por administrador",
 ) -> dict[str, Any]:
     norm = normalize_username(username)
     if not norm or len(norm) < 3 or not all(c.isalnum() or c in "._-@" for c in norm):
@@ -383,16 +396,17 @@ def create_user(
     now_iso = _utc_iso()
     credits_int = int(initial_credits)
     active_int = 1 if is_active else 0
+    trial_int = 1 if is_trial else 0
 
     with db_connection() as conn:
         try:
             with atomic_write(conn):
                 cur = conn.execute(
                     """
-                    INSERT INTO users (username, full_name, password_hash, credits, is_active, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO users (username, full_name, password_hash, credits, is_active, is_trial, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (norm, display_name, pw_hash, credits_int, active_int, now_iso, now_iso),
+                    (norm, display_name, pw_hash, credits_int, active_int, trial_int, now_iso, now_iso),
                 )
                 user_id = cur.lastrowid
                 if credits_int > 0:
@@ -401,7 +415,7 @@ def create_user(
                         INSERT INTO credit_ledger (user_id, delta, balance_after, reason, created_at)
                         VALUES (?, ?, ?, ?, ?)
                         """,
-                        (user_id, credits_int, credits_int, "Créditos iniciales asignados por administrador", now_iso),
+                        (user_id, credits_int, credits_int, ledger_reason, now_iso),
                     )
         except sqlite3.IntegrityError as exc:
             raise ValueError(f"El usuario '{norm}' ya existe.") from exc
@@ -409,11 +423,64 @@ def create_user(
     return get_user_by_id(int(user_id))  # type: ignore[return-value]
 
 
+def _clean_easy_prefix(raw_name: str) -> str:
+    if not raw_name:
+        return "muestra"
+    normalized = unicodedata.normalize("NFKD", raw_name).encode("ascii", "ignore").decode("ascii")
+    first_word = (normalized.strip().split() or [""])[0]
+    letters = "".join(c.lower() for c in first_word if c.isalpha())
+    if len(letters) >= 3:
+        return letters[:8]
+    return "muestra"
+
+
+def create_trial_user(full_name: str = "") -> tuple[dict[str, Any], str]:
+    """
+    Crea una cuenta de Muestra Gratis con usuario y código de 4 dígitos fáciles de escribir,
+    1 solo crédito y bloqueada únicamente a Calidad Normal.
+    """
+    prefix = _clean_easy_prefix(full_name)
+    display_name = (full_name or "").strip() or "Muestra Gratis"
+    easy_code = str(secrets.randbelow(9000) + 1000)  # 1000 - 9999 (fácil de escribir en celular)
+
+    for _ in range(30):
+        suffix = secrets.randbelow(900) + 100  # 3 dígitos simples (100 - 999)
+        candidate = f"{prefix}{suffix}"
+        try:
+            user = create_user(
+                username=candidate,
+                password=easy_code,
+                full_name=display_name,
+                initial_credits=1,
+                is_active=True,
+                is_trial=True,
+                ledger_reason="Muestra gratis (1 fotografía en Calidad Normal)",
+            )
+            return user, easy_code
+        except ValueError:
+            continue
+
+    raise RuntimeError("No se pudo generar un usuario de muestra disponible. Inténtalo nuevamente.")
+
+
+def admin_set_user_trial(user_id: int, is_trial: bool) -> dict[str, Any]:
+    now_iso = _utc_iso()
+    with db_connection() as conn:
+        with atomic_write(conn):
+            cur = conn.execute(
+                "UPDATE users SET is_trial = ?, updated_at = ? WHERE id = ?",
+                (1 if is_trial else 0, now_iso, user_id),
+            )
+            if cur.rowcount == 0:
+                raise ValueError("Usuario no encontrado.")
+    return get_user_by_id(user_id)  # type: ignore[return-value]
+
+
 def get_user_by_id(user_id: int) -> dict[str, Any] | None:
     with db_connection() as conn:
         row = conn.execute(
             """
-            SELECT u.id, u.username, u.full_name, u.credits, u.is_active, u.created_at, u.updated_at, u.last_login_at,
+            SELECT u.id, u.username, u.full_name, u.credits, u.is_active, u.is_trial, u.created_at, u.updated_at, u.last_login_at,
                    (SELECT COUNT(*) FROM generations g WHERE g.user_id = u.id) AS photo_count
             FROM users u
             WHERE u.id = ?
@@ -424,6 +491,7 @@ def get_user_by_id(user_id: int) -> dict[str, Any] | None:
             return None
         d = dict(row)
         d["is_active"] = bool(d["is_active"])
+        d["is_trial"] = bool(d["is_trial"])
         return d
 
 
@@ -431,7 +499,7 @@ def list_all_users() -> list[dict[str, Any]]:
     with db_connection() as conn:
         rows = conn.execute(
             """
-            SELECT u.id, u.username, u.full_name, u.credits, u.is_active, u.created_at, u.updated_at, u.last_login_at,
+            SELECT u.id, u.username, u.full_name, u.credits, u.is_active, u.is_trial, u.created_at, u.updated_at, u.last_login_at,
                    (SELECT COUNT(*) FROM generations g WHERE g.user_id = u.id) AS photo_count
             FROM users u
             ORDER BY u.created_at DESC
@@ -441,6 +509,7 @@ def list_all_users() -> list[dict[str, Any]]:
         for r in rows:
             d = dict(r)
             d["is_active"] = bool(d["is_active"])
+            d["is_trial"] = bool(d["is_trial"])
             result.append(d)
         return result
 

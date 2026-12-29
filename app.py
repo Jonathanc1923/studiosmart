@@ -25,10 +25,12 @@ from database import (
     admin_adjust_credits,
     admin_delete_user,
     admin_set_user_active,
+    admin_set_user_trial,
     admin_update_user_password,
     authenticate_user,
     clear_resolved_error_reports,
     create_session,
+    create_trial_user,
     create_user,
     delete_generation_record,
     delete_session,
@@ -252,6 +254,14 @@ class AdminCreateUserBody(BaseModel):
     is_active: bool = True
 
 
+class AdminCreateTrialBody(BaseModel):
+    full_name: str = Field("", max_length=120)
+
+
+class AdminTrialStatusBody(BaseModel):
+    is_trial: bool
+
+
 class AdminAccessBody(BaseModel):
     is_active: bool
 
@@ -360,6 +370,7 @@ async def user_login(body: UserLoginBody, request: Request, response: Response) 
             "full_name": user["full_name"],
             "credits": user["credits"],
             "max_credits": MAX_CREDITS,
+            "is_trial": bool(user.get("is_trial", False)),
         },
     }
 
@@ -384,6 +395,7 @@ async def user_me(request: Request) -> dict[str, Any]:
             "full_name": user["full_name"],
             "credits": user["credits"],
             "max_credits": MAX_CREDITS,
+            "is_trial": bool(user.get("is_trial", False)),
         },
     }
 
@@ -425,6 +437,18 @@ async def create_session_portrait(
     tier = QUALITY_TIERS[tier_key]
     cost = int(tier["cost"])
     internal_quality = str(tier["internal_quality"])
+
+    # 1b. Bloqueo estricto del servidor para Muestra Gratis: SOLO Calidad Normal
+    if user.get("is_trial") and tier_key != "normal":
+        return _coded_error_response(
+            code="ERR-CRED-01",
+            http_status=403,
+            technical_detail=f"Intento de usar calidad '{tier_key}' en cuenta de muestra gratis (@{user['username']}).",
+            user=user,
+            theme_id=theme_id,
+            quality_tier=tier_key,
+            custom_client_msg="Tu muestra gratis incluye 1 sesión familiar en Calidad Normal.",
+        )
 
     # 2. Validar temática
     if theme_id not in THEMES_BY_ID:
@@ -744,6 +768,35 @@ async def admin_create_user_route(
         return {"user": created}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/admin/users/trial")
+async def admin_create_trial_route(
+    body: AdminCreateTrialBody,
+    _: bool = Depends(require_admin),
+) -> dict[str, Any]:
+    try:
+        created, easy_code = create_trial_user(full_name=body.full_name)
+        return {
+            "user": created,
+            "username": created["username"],
+            "code": easy_code,
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.patch("/api/admin/users/{user_id}/trial")
+async def admin_toggle_trial(
+    user_id: int,
+    body: AdminTrialStatusBody,
+    _: bool = Depends(require_admin),
+) -> dict[str, Any]:
+    try:
+        updated = admin_set_user_trial(user_id, body.is_trial)
+        return {"user": updated}
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.patch("/api/admin/users/{user_id}/access")

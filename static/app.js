@@ -37,6 +37,8 @@ const els = {
   welcomeUserTitle: document.getElementById("welcomeUserTitle"),
   welcomeCreditsSub: document.getElementById("welcomeCreditsSub"),
   myPhotosCount: document.getElementById("myPhotosCount"),
+  trialBanner: document.getElementById("trialBanner"),
+  trialWhatsappBtn: document.getElementById("trialWhatsappBtn"),
   outOfCreditsBanner: document.getElementById("outOfCreditsBanner"),
   outOfCreditsTitle: document.getElementById("outOfCreditsTitle"),
   outOfCreditsText: document.getElementById("outOfCreditsText"),
@@ -60,6 +62,9 @@ const els = {
   studioThemesGrid: document.getElementById("studioThemesGrid"),
 
   qualityGrid: document.getElementById("qualityGrid"),
+  highQualityOption: document.getElementById("highQualityOption"),
+  highQualityBadge: document.getElementById("highQualityBadge"),
+  highQualityDesc: document.getElementById("highQualityDesc"),
   highQualityTip: document.getElementById("highQualityTip"),
   switchToHighBtn: document.getElementById("switchToHighBtn"),
   aspectSelect: document.getElementById("aspectSelect"),
@@ -119,6 +124,11 @@ function updateWhatsappLinks() {
   els.landingWhatsappBtn.href = url;
   els.studioWhatsappBtn.href = url;
   els.footerWhatsappLink.href = url;
+  if (els.trialWhatsappBtn) {
+    els.trialWhatsappBtn.href = buildWhatsappUrl(
+      "Hola StudioSmart, ya probé mi muestra gratis y quiero activar el paquete completo de sesiones familiares."
+    );
+  }
 }
 
 function formatDate(iso) {
@@ -181,22 +191,58 @@ function syncAuthUI() {
   els.navLogoutBtn.hidden = !loggedIn;
 
   if (loggedIn) {
+    const isTrial = Boolean(state.user.is_trial);
     const credits = state.user.credits;
     const maxCredits = state.user.max_credits || 100;
+
+    if (isTrial && state.selectedQuality !== "normal") {
+      state.selectedQuality = "normal";
+      els.qualityGrid.querySelectorAll(".quality-option").forEach((b) => {
+        b.classList.toggle("selected", b.dataset.quality === "normal");
+      });
+    }
+
+    if (els.highQualityOption) {
+      els.highQualityOption.disabled = isTrial;
+      els.highQualityOption.classList.toggle("locked", isTrial);
+    }
+    if (els.highQualityBadge) {
+      els.highQualityBadge.textContent = isTrial ? "Solo cuenta completa" : "5 créditos";
+    }
+    if (els.highQualityDesc) {
+      els.highQualityDesc.textContent = isTrial
+        ? "Tu muestra gratis incluye 1 fotografía en Calidad Normal."
+        : "Mayor nitidez y detalle superior para conservar o imprimir.";
+    }
+    if (els.trialBanner) {
+      els.trialBanner.hidden = !(isTrial && credits > 0);
+    }
+
     const cost = getTierCost(state.selectedQuality);
 
-    els.navCreditsText.textContent = `${credits} ${credits === 1 ? "crédito" : "créditos"}`;
+    els.navCreditsText.textContent = isTrial
+      ? credits > 0
+        ? "Muestra gratis (1 foto)"
+        : "Muestra usada"
+      : `${credits} ${credits === 1 ? "crédito" : "créditos"}`;
     els.navCreditsPill.classList.toggle("empty", credits <= 0);
     els.welcomeUserTitle.textContent = `Hola, ${state.user.full_name}`;
-    els.welcomeCreditsSub.textContent = `Saldo actual: ${credits} de ${maxCredits} créditos disponibles.`;
+    els.welcomeCreditsSub.textContent = isTrial
+      ? credits > 0
+        ? "Muestra gratis activa: puedes crear 1 sesión familiar en Calidad Normal."
+        : "Ya utilizaste tu muestra gratis. Escríbenos por WhatsApp para obtener tu paquete completo."
+      : `Saldo actual: ${credits} de ${maxCredits} créditos disponibles.`;
     els.heroStartBtn.textContent = "Ir a Mi Estudio";
     els.heroStartBtn.href = "#";
 
     if (credits <= 0) {
       els.outOfCreditsBanner.hidden = false;
-      els.outOfCreditsTitle.textContent = "Se agotaron tus créditos";
-      els.outOfCreditsText.textContent =
-        "Comunícate con nosotros por WhatsApp para comprar más créditos y seguir creando tus sesiones fotográficas.";
+      els.outOfCreditsTitle.textContent = isTrial
+        ? "¡Ya usaste tu muestra gratis!"
+        : "Se agotaron tus créditos";
+      els.outOfCreditsText.textContent = isTrial
+        ? "¿Te gustó el resultado? Comunícate con nosotros por WhatsApp para activar tu paquete completo de fotos familiares."
+        : "Comunícate con nosotros por WhatsApp para comprar más créditos y seguir creando tus sesiones fotográficas.";
     } else if (credits < cost) {
       els.outOfCreditsBanner.hidden = false;
       els.outOfCreditsTitle.textContent = `Te quedan ${credits} ${credits === 1 ? "crédito" : "créditos"}`;
@@ -391,6 +437,9 @@ function addSelfieFiles(fileList) {
 }
 
 function selectQualityTier(tierId) {
+  if (state.user?.is_trial && tierId !== "normal") {
+    return;
+  }
   state.selectedQuality = tierId;
   els.qualityGrid.querySelectorAll(".quality-option").forEach((b) => {
     b.classList.toggle("selected", b.dataset.quality === tierId);
@@ -402,9 +451,12 @@ function updateGenerateButton() {
   const cost = getTierCost(state.selectedQuality);
   const credits = state.user ? state.user.credits : 0;
   const notEnough = credits < cost;
+  const isTrial = Boolean(state.user?.is_trial);
 
   if (els.highQualityTip) {
-    els.highQualityTip.hidden = !(state.files.length >= 4 && state.selectedQuality === "normal");
+    els.highQualityTip.hidden = !(
+      !isTrial && state.files.length >= 4 && state.selectedQuality === "normal"
+    );
   }
 
   els.generateBtn.disabled = state.isGenerating || state.files.length === 0 || notEnough;
