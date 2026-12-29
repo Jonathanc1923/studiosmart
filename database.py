@@ -168,6 +168,7 @@ def init_db() -> None:
                 height INTEGER,
                 size_kb REAL,
                 elapsed_seconds REAL,
+                is_watermarked INTEGER NOT NULL DEFAULT 0 CHECK (is_watermarked IN (0, 1)),
                 created_at TEXT NOT NULL
             );
 
@@ -212,10 +213,14 @@ def init_db() -> None:
         )
 
         with atomic_write(conn):
-            # Migración segura para bases de datos existentes sin columna is_trial
-            cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
-            if "is_trial" not in cols:
+            # Migraciones seguras no destructivas para bases de datos existentes en Render
+            user_cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+            if "is_trial" not in user_cols:
                 conn.execute("ALTER TABLE users ADD COLUMN is_trial INTEGER NOT NULL DEFAULT 0")
+
+            gen_cols = {r["name"] for r in conn.execute("PRAGMA table_info(generations)").fetchall()}
+            if "is_watermarked" not in gen_cols:
+                conn.execute("ALTER TABLE generations ADD COLUMN is_watermarked INTEGER NOT NULL DEFAULT 0")
 
             # Guardar hash de contraseña de administrador si aún no existe
             row = conn.execute(
@@ -703,6 +708,7 @@ def record_generation(
     height: int | None,
     size_kb: float,
     elapsed_seconds: float,
+    is_watermarked: bool = False,
 ) -> dict[str, Any]:
     now_iso = _utc_iso()
     with db_connection() as conn:
@@ -712,8 +718,8 @@ def record_generation(
                 INSERT INTO generations (
                     id, user_id, theme_id, theme_name, quality_tier, credits_spent,
                     aspect_ratio, selfie_count, filename, width, height, size_kb,
-                    elapsed_seconds, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    elapsed_seconds, is_watermarked, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     generation_id,
@@ -729,6 +735,7 @@ def record_generation(
                     height,
                     size_kb,
                     elapsed_seconds,
+                    1 if is_watermarked else 0,
                     now_iso,
                 ),
             )

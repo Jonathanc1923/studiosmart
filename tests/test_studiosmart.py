@@ -407,15 +407,33 @@ def test_free_trial_easy_credentials_single_normal_photo_and_upgrade():
                 return [FakeFileOutput()]
 
             with patch.object(replicate.Client, "run", fake_run):
-                # 1st image in Calidad Normal succeeds
+                # 1st image in Calidad Normal succeeds -> watermarked & non-downloadable for trial user
                 r_ok = trial_client.post(
                     "/api/generate",
                     files=files_1,
                     data={"theme_id": "hoja-familiar-estudio", "quality_tier": "normal"},
                 )
                 assert r_ok.status_code == 200, r_ok.text
-                assert r_ok.json()["credits"] == 0
+                d_ok = r_ok.json()
+                assert d_ok["credits"] == 0
                 assert used_qualities[-1] == "low"
+                trial_photo = d_ok["photo"]
+                trial_photo_id = trial_photo["id"]
+                assert trial_photo["is_watermarked"] is True
+                assert trial_photo["downloadable"] is False
+                assert trial_photo["download_url"] is None
+
+                # Trial user receives watermarked JPEG preview, NOT clean PNG, and download is strictly 403
+                r_wm = trial_client.get(f"/api/photos/{trial_photo_id}/file")
+                assert r_wm.status_code == 200
+                assert r_wm.headers["content-type"].startswith("image/jpeg")
+                assert r_wm.content != FAKE_COLLAGE_BYTES
+                assert trial_client.get(f"/api/photos/{trial_photo_id}/download").status_code == 403
+
+                # Admin still has full access to clean original PNG and download
+                r_adm_file = admin.get(f"/api/photos/{trial_photo_id}/file")
+                assert r_adm_file.status_code == 200 and r_adm_file.headers["content-type"].startswith("image/png")
+                assert admin.get(f"/api/photos/{trial_photo_id}/download").status_code == 200
 
                 # 2nd image MUST be rejected (only 1 photo allowed)
                 r_second = trial_client.post(
@@ -425,7 +443,7 @@ def test_free_trial_easy_credentials_single_normal_photo_and_upgrade():
                 )
                 assert r_second.status_code == 402
 
-                # Admin upgrades trial user to full account + 5 credits -> now Alta works
+                # Admin upgrades trial user to full account + 5 credits -> now Alta works & photo is clean/downloadable
                 assert admin.patch(f"/api/admin/users/{tid}/trial", json={"is_trial": False}).status_code == 200
                 assert admin.patch(f"/api/admin/users/{tid}/credits", json={"delta": 5}).status_code == 200
                 r_alta_ok = trial_client.post(
@@ -435,6 +453,21 @@ def test_free_trial_easy_credentials_single_normal_photo_and_upgrade():
                 )
                 assert r_alta_ok.status_code == 200
                 assert used_qualities[-1] == "medium"
+                paid_photo = r_alta_ok.json()["photo"]
+                assert paid_photo["is_watermarked"] is False
+                assert paid_photo["downloadable"] is True
+                assert trial_client.get(f"/api/photos/{paid_photo['id']}/download").status_code == 200
+
+                # Verify no prices leaked in index.html / app.js / admin.js
+                for asset_path in ("static/index.html", "static/app.js", "static/admin.js"):
+                    txt = Path(asset_path).read_text(encoding="utf-8").lower()
+                    assert "12.90" not in txt and "12,90" not in txt and "s/ " not in txt
+
+                # Verify re-running init_db() preserves existing users & photos (Render deploy safety)
+                from database import init_db, get_user_by_id
+                init_db()
+                persisted = get_user_by_id(tid)
+                assert persisted is not None and persisted["username"] == username and persisted["photo_count"] == 2
     finally:
         admin.delete(f"/api/admin/users/{tid}")
         dash_after = admin.get("/api/admin/dashboard").json()

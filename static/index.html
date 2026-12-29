@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=2.5.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.6.0" />
 </head>
 <body>
   <!-- Navegación principal -->
@@ -385,9 +385,10 @@
                 <h3>Tu sesión familiar</h3>
                 <p class="muted" id="resultSubtitle">Aquí aparecerá tu collage familiar listo para ver y descargar.</p>
               </div>
-              <div style="display:flex; gap:8px;" id="resultActions" hidden>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;" id="resultActions" hidden>
                 <button type="button" class="btn btn-outline btn-sm" id="zoomResultBtn">Ampliar</button>
                 <a class="btn btn-primary btn-sm" id="downloadResultBtn" download>Descargar foto</a>
+                <a class="btn btn-whatsapp btn-sm" id="upgradeResultWaBtn" href="#" target="_blank" rel="noopener noreferrer" hidden>💬 Obtener sin marca de agua</a>
               </div>
             </div>
 
@@ -418,8 +419,18 @@
               </div>
 
               <div class="result-img-wrap" id="resultImgWrap" hidden>
-                <img id="resultImg" alt="Sesión familiar generada" />
+                <img id="resultImg" alt="Sesión familiar generada" draggable="false" />
               </div>
+            </div>
+
+            <div class="sample-upgrade-card" id="sampleUpgradeCard" hidden>
+              <div>
+                <h4>✨ ¿Te encantó cómo quedó tu familia?</h4>
+                <p>Esta es una vista previa de muestra con marca de agua (no descargable). Escríbenos por WhatsApp para adquirir el paquete completo y recibir tus sesiones familiares en alta definición y sin marca de agua.</p>
+              </div>
+              <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" id="sampleUpgradeWaBtn">
+                💬 Comprar paquete completo por WhatsApp
+              </a>
             </div>
 
             <div class="meta-chips" id="resultMetaChips" hidden></div>
@@ -448,11 +459,17 @@
   <!-- Lightbox -->
   <div class="lightbox" id="lightbox" hidden>
     <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Cerrar">✕</button>
-    <img id="lightboxImg" alt="Vista ampliada" />
+    <div class="lightbox-media" id="lightboxMedia">
+      <img id="lightboxImg" alt="Vista ampliada" draggable="false" />
+    </div>
     <div class="lightbox-footer">
       <span id="lightboxCaption"></span>
       <a class="btn btn-cyan btn-sm" id="lightboxDownload" download>Descargar original</a>
+      <a class="btn btn-whatsapp btn-sm" id="lightboxWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" hidden>💬 Comprar paquete completo por WhatsApp</a>
     </div>
+    <p class="lightbox-sample-invite" id="lightboxSampleInvite" hidden>
+      Vista previa de muestra con marca de agua (no descargable). Escríbenos por WhatsApp para adquirir el paquete completo sin marca de agua.
+    </p>
   </div>
 
   <footer class="footer">
@@ -466,6 +483,6 @@
     </div>
   </footer>
 
-  <script src="/static/app.js?v=2.5.0"></script>
+  <script src="/static/app.js?v=2.6.0"></script>
 </body>
 </html>

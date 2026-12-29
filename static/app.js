@@ -75,6 +75,9 @@ const els = {
   resultActions: document.getElementById("resultActions"),
   zoomResultBtn: document.getElementById("zoomResultBtn"),
   downloadResultBtn: document.getElementById("downloadResultBtn"),
+  upgradeResultWaBtn: document.getElementById("upgradeResultWaBtn"),
+  sampleUpgradeCard: document.getElementById("sampleUpgradeCard"),
+  sampleUpgradeWaBtn: document.getElementById("sampleUpgradeWaBtn"),
   emptyStage: document.getElementById("emptyStage"),
   loadingStage: document.getElementById("loadingStage"),
   loadingNote: document.getElementById("loadingNote"),
@@ -91,9 +94,12 @@ const els = {
 
   lightbox: document.getElementById("lightbox"),
   lightboxClose: document.getElementById("lightboxClose"),
+  lightboxMedia: document.getElementById("lightboxMedia"),
   lightboxImg: document.getElementById("lightboxImg"),
   lightboxCaption: document.getElementById("lightboxCaption"),
   lightboxDownload: document.getElementById("lightboxDownload"),
+  lightboxWhatsappBtn: document.getElementById("lightboxWhatsappBtn"),
+  lightboxSampleInvite: document.getElementById("lightboxSampleInvite"),
 };
 
 function buildWhatsappUrl(customMessage) {
@@ -121,14 +127,16 @@ function getThemeById(themeId) {
 
 function updateWhatsappLinks() {
   const url = buildWhatsappUrl();
+  const upgradeUrl = buildWhatsappUrl(
+    "Hola StudioSmart, acabo de ver mi muestra gratis y quiero adquirir el paquete completo de sesiones familiares sin marca de agua."
+  );
   els.landingWhatsappBtn.href = url;
   els.studioWhatsappBtn.href = url;
   els.footerWhatsappLink.href = url;
-  if (els.trialWhatsappBtn) {
-    els.trialWhatsappBtn.href = buildWhatsappUrl(
-      "Hola StudioSmart, ya probé mi muestra gratis y quiero activar el paquete completo de sesiones familiares."
-    );
-  }
+  if (els.trialWhatsappBtn) els.trialWhatsappBtn.href = upgradeUrl;
+  if (els.upgradeResultWaBtn) els.upgradeResultWaBtn.href = upgradeUrl;
+  if (els.sampleUpgradeWaBtn) els.sampleUpgradeWaBtn.href = upgradeUrl;
+  if (els.lightboxWhatsappBtn) els.lightboxWhatsappBtn.href = upgradeUrl;
 }
 
 function formatDate(iso) {
@@ -477,10 +485,28 @@ function updateGenerateButton() {
 // Generación y Galería Personal
 // ---------------------------------------------------------------------------
 
-function openLightbox(imageUrl, downloadUrl, caption) {
+function openLightbox(imageUrl, downloadUrl, caption, isWatermarked = false) {
   els.lightboxImg.src = imageUrl;
   els.lightboxCaption.textContent = caption;
-  els.lightboxDownload.href = downloadUrl;
+
+  const canDownload = Boolean(downloadUrl) && !isWatermarked;
+  els.lightboxDownload.hidden = !canDownload;
+  if (canDownload) {
+    els.lightboxDownload.href = downloadUrl;
+  } else {
+    els.lightboxDownload.removeAttribute("href");
+  }
+
+  if (els.lightboxWhatsappBtn) {
+    els.lightboxWhatsappBtn.hidden = !isWatermarked;
+  }
+  if (els.lightboxSampleInvite) {
+    els.lightboxSampleInvite.hidden = !isWatermarked;
+  }
+  if (els.lightboxMedia) {
+    els.lightboxMedia.classList.toggle("protected-media", Boolean(isWatermarked));
+  }
+
   els.lightbox.hidden = false;
 }
 
@@ -491,21 +517,36 @@ function closeLightbox() {
 
 function displayGeneratedPhoto(photo) {
   state.currentPhoto = photo;
+  const isWm = Boolean(photo.is_watermarked || !photo.downloadable);
+
   els.emptyStage.hidden = true;
   els.loadingStage.hidden = true;
   els.resultImgWrap.hidden = false;
   els.resultActions.hidden = false;
   els.resultMetaChips.hidden = false;
 
+  els.resultImgWrap.classList.toggle("protected-media", isWm);
   els.resultImg.src = photo.image_url;
-  els.downloadResultBtn.href = photo.download_url;
-  els.resultSubtitle.textContent = `${photo.theme_name} · ${photo.quality_label}`;
+
+  els.downloadResultBtn.hidden = isWm;
+  if (!isWm && photo.download_url) {
+    els.downloadResultBtn.href = photo.download_url;
+  } else {
+    els.downloadResultBtn.removeAttribute("href");
+  }
+
+  if (els.upgradeResultWaBtn) els.upgradeResultWaBtn.hidden = !isWm;
+  if (els.sampleUpgradeCard) els.sampleUpgradeCard.hidden = !isWm;
+
+  els.resultSubtitle.textContent = isWm
+    ? `${photo.theme_name} · Vista previa de muestra con marca de agua`
+    : `${photo.theme_name} · ${photo.quality_label}`;
 
   const chips = [
     `Temática: ${photo.theme_name}`,
     photo.quality_label,
     `${photo.selfie_count} ${photo.selfie_count === 1 ? "integrante" : "integrantes"} juntos`,
-    `Créditos usados: ${photo.credits_spent}`,
+    isWm ? "Muestra con marca de agua (no descargable)" : `Créditos usados: ${photo.credits_spent}`,
   ];
   els.resultMetaChips.innerHTML = chips.map((c) => `<span class="chip">${c}</span>`).join("");
 }
@@ -634,30 +675,47 @@ async function loadMyPhotos() {
     }
 
     for (const photo of state.myPhotos) {
+      const isWm = Boolean(photo.is_watermarked || !photo.downloadable);
+      const upgradeUrl = buildWhatsappUrl(
+        "Hola StudioSmart, ya vi mi muestra gratis y quiero adquirir el paquete completo de sesiones familiares sin marca de agua."
+      );
       const card = document.createElement("article");
       card.className = "photo-card";
       card.innerHTML = `
-        <div class="photo-thumb">
-          <img src="${photo.image_url}" alt="${photo.theme_name}" loading="lazy" />
+        <div class="photo-thumb ${isWm ? "protected-media" : ""}">
+          <img src="${photo.image_url}" alt="${photo.theme_name}" loading="lazy" draggable="false" />
         </div>
         <div class="photo-body">
           <div class="photo-title">${photo.theme_name}</div>
           <div class="photo-meta">
-            <span>${photo.quality_label} · ${photo.selfie_count} ${photo.selfie_count === 1 ? "persona" : "personas"}</span>
+            <span>${photo.quality_label} · ${photo.selfie_count} ${photo.selfie_count === 1 ? "integrante" : "integrantes"}</span>
             <span>${formatDate(photo.created_at)}</span>
           </div>
+          ${
+            isWm
+              ? `<p class="muted" style="font-size:0.78rem; color:#7c4a00; background:var(--gold-soft); padding:7px 9px; border-radius:8px;">Vista previa con marca de agua (no descargable). Escríbenos por WhatsApp para obtener el paquete completo.</p>`
+              : ""
+          }
           <div class="photo-actions">
             <button type="button" class="btn btn-outline btn-sm" data-zoom>Ver grande</button>
-            <a class="btn btn-primary btn-sm" href="${photo.download_url}" download>Descargar</a>
+            ${
+              isWm
+                ? `<a class="btn btn-whatsapp btn-sm" href="${upgradeUrl}" target="_blank" rel="noopener noreferrer">💬 Comprar paquete</a>`
+                : `<a class="btn btn-primary btn-sm" href="${photo.download_url}" download>Descargar</a>`
+            }
           </div>
         </div>
       `;
       const caption = `${photo.theme_name} · ${photo.quality_label} · ${formatDate(photo.created_at)}`;
-      card.querySelector(".photo-thumb").addEventListener("click", () => {
-        openLightbox(photo.image_url, photo.download_url, caption);
+      const thumbEl = card.querySelector(".photo-thumb");
+      thumbEl.addEventListener("click", () => {
+        openLightbox(photo.image_url, photo.download_url, caption, isWm);
       });
+      if (isWm) {
+        thumbEl.addEventListener("contextmenu", (e) => e.preventDefault());
+      }
       card.querySelector("[data-zoom]").addEventListener("click", () => {
-        openLightbox(photo.image_url, photo.download_url, caption);
+        openLightbox(photo.image_url, photo.download_url, caption, isWm);
       });
       els.myPhotosGrid.appendChild(card);
     }
@@ -814,15 +872,29 @@ if (els.switchToHighBtn) {
 els.generateBtn.addEventListener("click", handleGenerate);
 els.refreshMyPhotosBtn.addEventListener("click", loadMyPhotos);
 
-els.resultImg.addEventListener("click", () => {
+els.resultImgWrap.addEventListener("click", () => {
   if (!state.currentPhoto) return;
+  const isWm = Boolean(state.currentPhoto.is_watermarked || !state.currentPhoto.downloadable);
   openLightbox(
     state.currentPhoto.image_url,
     state.currentPhoto.download_url,
-    `${state.currentPhoto.theme_name} · ${state.currentPhoto.quality_label}`
+    `${state.currentPhoto.theme_name} · ${state.currentPhoto.quality_label}`,
+    isWm
   );
 });
-els.zoomResultBtn.addEventListener("click", () => els.resultImg.click());
+els.resultImgWrap.addEventListener("contextmenu", (e) => {
+  if (state.currentPhoto && (state.currentPhoto.is_watermarked || !state.currentPhoto.downloadable)) {
+    e.preventDefault();
+  }
+});
+if (els.lightboxMedia) {
+  els.lightboxMedia.addEventListener("contextmenu", (e) => {
+    if (els.lightboxMedia.classList.contains("protected-media")) {
+      e.preventDefault();
+    }
+  });
+}
+els.zoomResultBtn.addEventListener("click", () => els.resultImgWrap.click());
 els.lightboxClose.addEventListener("click", closeLightbox);
 els.lightbox.addEventListener("click", (e) => {
   if (e.target === els.lightbox) closeLightbox();

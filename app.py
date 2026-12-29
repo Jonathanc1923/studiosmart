@@ -57,6 +57,7 @@ from key_pool import CodedGenerationError, ERROR_CODES
 from replicate_service import (
     ALLOWED_ASPECT_RATIOS,
     PHOTOS_DIR,
+    build_watermarked_preview,
     delete_photo_file,
     generate_collage_session,
     key_pool,
@@ -194,8 +195,10 @@ def _coded_error_response(
     )
 
 
-def _serialize_photo(record: dict[str, Any]) -> dict[str, Any]:
+def _serialize_photo(record: dict[str, Any], *, is_admin: bool = False) -> dict[str, Any]:
     tier_info = QUALITY_TIERS.get(record["quality_tier"], QUALITY_TIERS["normal"])
+    watermarked = bool(record.get("is_watermarked", 0))
+    allow_download = is_admin or not watermarked
     return {
         "id": record["id"],
         "theme_id": record["theme_id"],
@@ -208,9 +211,11 @@ def _serialize_photo(record: dict[str, Any]) -> dict[str, Any]:
         "width": record["width"],
         "height": record["height"],
         "size_kb": record["size_kb"],
+        "is_watermarked": watermarked,
+        "downloadable": allow_download,
         "created_at": record["created_at"],
         "image_url": f"/api/photos/{record['id']}/file",
-        "download_url": f"/api/photos/{record['id']}/download",
+        "download_url": f"/api/photos/{record['id']}/download" if allow_download else None,
     }
 
 
@@ -616,7 +621,14 @@ async def create_session_portrait(
             quality_tier=tier_key,
         )
 
-    # 7. Registrar en base de datos persistente
+    # 7. Registrar en base de datos persistente (si es cuenta de muestra gratis, queda marcada con marca de agua y no descargable)
+    is_trial_photo = bool(user.get("is_trial", False))
+    if is_trial_photo:
+        await asyncio.to_thread(
+            build_watermarked_preview,
+            PHOTOS_DIR / Path(gen["filename"]).name,
+        )
+
     saved = record_generation(
         generation_id=gen["generation_id"],
         user_id=user["id"],
@@ -631,6 +643,7 @@ async def create_session_portrait(
         height=gen["height"],
         size_kb=gen["size_kb"],
         elapsed_seconds=gen["elapsed_seconds"],
+        is_watermarked=is_trial_photo,
     )
 
     return {
@@ -644,34 +657,52 @@ async def create_session_portrait(
 # Acceso privado y autenticado a las fotografías creadas
 # ---------------------------------------------------------------------------
 
-def _authorize_photo_access(photo_id: str, request: Request) -> dict[str, Any]:
+def _authorize_photo_access(photo_id: str, request: Request) -> tuple[dict[str, Any], bool]:
     record = get_generation_by_id(photo_id)
     if not record:
         raise HTTPException(status_code=404, detail="Fotografía no encontrada.")
 
     if is_valid_admin_session(request.cookies.get(ADMIN_COOKIE_NAME)):
-        return record
+        return record, True
 
     user = get_session_user(request.cookies.get(USER_COOKIE_NAME))
     if not user:
         raise HTTPException(status_code=401, detail="Inicia sesión para ver esta fotografía.")
     if int(record["user_id"]) != int(user["id"]):
         raise HTTPException(status_code=403, detail="No tienes permiso para ver esta fotografía.")
-    return record
+    return record, False
 
 
 @app.get("/api/photos/{photo_id}/file")
 async def get_photo_file(photo_id: str, request: Request) -> FileResponse:
-    record = _authorize_photo_access(photo_id, request)
+    record, is_admin = _authorize_photo_access(photo_id, request)
     file_path = PHOTOS_DIR / Path(record["filename"]).name
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="Archivo de fotografía no disponible.")
+
+    if not is_admin and bool(record.get("is_watermarked", 0)):
+        wm_path = await asyncio.to_thread(build_watermarked_preview, file_path)
+        return FileResponse(
+            wm_path,
+            media_type="image/jpeg",
+            headers={
+                "Content-Disposition": "inline",
+                "Cache-Control": "private, no-store",
+            },
+        )
+
     return FileResponse(file_path, media_type="image/png")
 
 
 @app.get("/api/photos/{photo_id}/download")
 async def download_photo_file(photo_id: str, request: Request) -> FileResponse:
-    record = _authorize_photo_access(photo_id, request)
+    record, is_admin = _authorize_photo_access(photo_id, request)
+    if not is_admin and bool(record.get("is_watermarked", 0)):
+        raise HTTPException(
+            status_code=403,
+            detail="Las fotografías de muestra gratis no son descargables. Escríbenos por WhatsApp para adquirir el paquete completo.",
+        )
+
     file_path = PHOTOS_DIR / Path(record["filename"]).name
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="Archivo de fotografía no disponible.")
@@ -868,7 +899,7 @@ async def admin_get_user_photos(
     rows = list_user_generations(user_id)
     return {
         "user": user,
-        "photos": [_serialize_photo(r) for r in rows],
+        "photos": [_serialize_photo(r, is_admin=True) for r in rows],
     }
 
 

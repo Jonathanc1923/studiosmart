@@ -12,7 +12,7 @@ from typing import Any, Callable
 
 import httpx
 import replicate
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from database import DATA_DIR, get_setting
 from key_pool import ReplicateKeyPool
@@ -185,6 +185,120 @@ def generate_collage_session(
     }
 
 
+def _load_watermark_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "C:/Windows/Fonts/segoeuib.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
+    ]
+    for path in candidates:
+        if Path(path).exists():
+            try:
+                return ImageFont.truetype(path, size)
+            except Exception:
+                pass
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
+
+
+def build_watermarked_preview(source_path: Path, max_width: int = 920) -> Path:
+    """
+    Genera (y cachea) una vista previa con marca de agua densa que cubre toda la imagen
+    (diagonales repetidas, rejilla fina y sellos sobre los 6 cuadros) para muestras gratis.
+    """
+    wm_path = PHOTOS_DIR / f"wm_{source_path.stem}.jpg"
+    if wm_path.exists() and wm_path.stat().st_mtime >= source_path.stat().st_mtime:
+        return wm_path
+
+    with Image.open(source_path) as im:
+        im = im.convert("RGBA")
+        w, h = im.size
+        if w > max_width:
+            scale = max_width / float(w)
+            im = im.resize((max_width, max(1, int(h * scale))), Image.Resampling.LANCZOS)
+            w, h = im.size
+
+        # Lienzo expandido para rotar patrón diagonal cubriendo el 100% de la fotografía
+        diag = int((w * w + h * h) ** 0.5) + 120
+        pattern = Image.new("RGBA", (diag, diag), (0, 0, 0, 0))
+        pd = ImageDraw.Draw(pattern)
+
+        # 1. Líneas diagonales cruzadas sutiles de esquina a esquina
+        grid_step = max(70, min(w, h) // 8)
+        for pos in range(-diag, diag * 2, grid_step):
+            pd.line([(pos, 0), (pos, diag)], fill=(255, 255, 255, 48), width=2)
+            pd.line([(0, pos), (diag, pos)], fill=(17, 34, 77, 38), width=2)
+
+        # 2. Texto repetido densamente cubriendo todas las zonas importantes (rostros, centro y bordes)
+        font_main = _load_watermark_font(max(22, int(min(w, h) * 0.042)))
+        font_sub = _load_watermark_font(max(13, int(min(w, h) * 0.022)))
+        label_main = "StudioSmart"
+        label_sub = "MUESTRA GRATIS"
+
+        bb_m = pd.textbbox((0, 0), label_main, font=font_main)
+        tw_m = bb_m[2] - bb_m[0]
+        th_m = bb_m[3] - bb_m[1]
+        bb_s = pd.textbbox((0, 0), label_sub, font=font_sub)
+        tw_s = bb_s[2] - bb_s[0]
+
+        step_x = max(tw_m + 36, int(w * 0.25))
+        step_y = max(th_m + 48, int(h * 0.13))
+
+        for row_idx, y in enumerate(range(0, diag, step_y)):
+            offset_x = (step_x // 2) if (row_idx % 2 == 1) else 0
+            for x in range(-step_x, diag + step_x, step_x):
+                px = x + offset_x
+                # Sombra oscura + texto blanco semitransparente para máxima visibilidad en fondos claros y oscuros
+                pd.text((px + 2, y + 2), label_main, font=font_main, fill=(17, 34, 77, 130))
+                pd.text((px, y), label_main, font=font_main, fill=(255, 255, 255, 170))
+
+                sx = px + (tw_m - tw_s) // 2
+                sy = y + th_m + 5
+                pd.text((sx + 1, sy + 1), label_sub, font=font_sub, fill=(17, 34, 77, 125))
+                pd.text((sx, sy), label_sub, font=font_sub, fill=(245, 158, 11, 185))
+
+        rotated = pattern.rotate(28, resample=Image.Resampling.BICUBIC, expand=False)
+        cx = (rotated.width - w) // 2
+        cy = (rotated.height - h) // 2
+        cropped_overlay = rotated.crop((cx, cy, cx + w, cy + h))
+
+        combined = Image.alpha_composite(im, cropped_overlay)
+
+        # 3. Sello semitransparente centrado en cada uno de los 6 cuadros (sin cortar texto y con alpha blending real)
+        stamp_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(stamp_layer)
+        cols = 3 if w >= h else 2
+        rows = 2 if w >= h else 3
+        cell_w = w / cols
+        cell_h = h / rows
+        font_stamp = _load_watermark_font(max(13, int(cell_w * 0.052)))
+        stamp_text = "StudioSmart · MUESTRA"
+        sbb = cd.textbbox((0, 0), stamp_text, font=font_stamp)
+        stw = sbb[2] - sbb[0]
+        sth = sbb[3] - sbb[1]
+        for r in range(rows):
+            for c in range(cols):
+                mx = int((c + 0.5) * cell_w - stw / 2)
+                my = int((r + 0.5) * cell_h - sth / 2)
+                pad_x, pad_y = 14, 7
+                cd.rounded_rectangle(
+                    [mx - pad_x, my - pad_y, mx + stw + pad_x, my + sth + pad_y],
+                    radius=12,
+                    fill=(17, 34, 77, 115),
+                    outline=(255, 255, 255, 155),
+                    width=2,
+                )
+                cd.text((mx, my - sbb[1]), stamp_text, font=font_stamp, fill=(255, 255, 255, 215))
+
+        combined = Image.alpha_composite(combined, stamp_layer)
+        combined.convert("RGB").save(wm_path, format="JPEG", quality=76, optimize=True)
+
+    return wm_path
+
+
 def delete_photo_file(filename: str) -> None:
     if not filename:
         return
@@ -192,3 +306,6 @@ def delete_photo_file(filename: str) -> None:
     path = PHOTOS_DIR / safe_name
     if path.exists() and path.is_file():
         path.unlink(missing_ok=True)
+    wm_path = PHOTOS_DIR / f"wm_{path.stem}.jpg"
+    if wm_path.exists() and wm_path.is_file():
+        wm_path.unlink(missing_ok=True)

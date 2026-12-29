@@ -545,9 +545,9 @@ function buildTrialWhatsappMessage(username, code) {
     `🌐 *Ingresa aquí:* ${siteUrl}\n` +
     `👤 *Usuario:* ${username}\n` +
     `🔑 *Código:* ${code}\n\n` +
-    `Incluye *1 sesión familiar gratis en Calidad Normal*.\n` +
+    `Incluye *1 vista previa de sesión familiar en Calidad Normal*.\n` +
     `📌 *Tip:* sube selfies con el rostro completo, de frente, sin filtros y sin lentes ni gorras.\n\n` +
-    `¡Cuando veas tu resultado me avisas si deseas activar el paquete de 15 fotos familiares! 💛`
+    `¡Cuando veas tu resultado me escribes por aquí para activar el paquete completo sin marca de agua! 💛`
   );
 }
 
